@@ -22,6 +22,22 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Lantern Cartographer hand-in guard: refuse early with a named reason when the pieces the judge
+// reads are absent, instead of copying a hollow tree and letting the dossier step fail obscurely.
+const lanternIndex = join(here, 'game', 'index.html');
+if (!existsSync(lanternIndex)) {
+  console.error('lantern-cartographer: game/index.html is missing, nothing to hand in');
+  process.exit(1);
+}
+const lanternShots = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => /\.(png|jpe?g)$/i.test(name)).sort()
+  : [];
+if (lanternShots.length === 0) {
+  console.error('lantern-cartographer: screenshots/ holds no PNG or JPEG cover for the judge');
+  process.exit(1);
+}
+console.log(`lantern-cartographer: handing in game/ with ${lanternShots.length} screenshot(s), cover ${lanternShots[0]}`);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
